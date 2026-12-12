@@ -1,0 +1,33 @@
+name: Build DeGram
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Free space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc
+      - name: Keys
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+        run: |
+          F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+          sed -i -E "s/(APP_ID = )[^;]+;/\1$API_ID;/" $F
+          sed -i -E "s/(APP_HASH = )[^;]+;/\1\"$API_HASH\";/" $F
+      - name: Build
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
+          chmod +x gradlew
+          ./gradlew :TMessagesProj_App:assembleAfatDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeGram-apk
+          path: TMessagesProj_App/build/outputs/apk/**/*.apk
