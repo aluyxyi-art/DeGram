@@ -25,6 +25,29 @@ jobs:
       - name: Rename
         run: |
           find TMessagesProj*/src -name strings.xml -exec sed -i -E 's/(<string name="AppName(Beta)?">)[^<]*/\1DeGram/' {} +
+      - name: Black theme
+        run: |
+          python3 - <<'EOF'
+          import glob, re
+          def dark(m):
+              v = int(m[2]) & 0xffffffff
+              a = v >> 24
+              top = max((v >> 16) & 255, (v >> 8) & 255, v & 255)
+              if top >= 90:
+                  return m[0]
+              n = (a << 24) | (0 if top < 55 else 0x1c1c1c)
+              if n >= 2**31:
+                  n -= 2**32
+              return m[1] + str(n)
+          for name in ("darkblue", "night"):
+              for p in glob.glob(f"TMessagesProj/src/main/assets/{name}.attheme"):
+                  s = open(p, "rb").read().decode("latin-1")
+                  s = re.sub(r"(?m)^(\w+=)(-?\d+)", dark, s)
+                  open(p, "wb").write(s.encode("latin-1"))
+                  print("changed", p)
+          EOF
+      - name: DeGram
+        run: python3 degram.py
       - name: Build
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
