@@ -20,8 +20,8 @@ jobs:
           API_HASH: ${{ secrets.API_HASH }}
         run: |
           F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
-          sed -i -E "s/(APP_ID = )[^;]+;/\1$API_ID;/" $F
-          sed -i -E "s/(APP_HASH = )[^;]+;/\1\"$API_HASH\";/" $F
+          sed -i -E "s/(int APP_ID = )[^;]+;/\1$API_ID;/" $F
+          sed -i -E "s/(String APP_HASH = )[^;]+;/\1\"$API_HASH\";/" $F
       - name: Build
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
