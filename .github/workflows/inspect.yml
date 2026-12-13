@@ -1,0 +1,13 @@
+name: Inspect
+on: workflow_dispatch
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd TMessagesProj/src/main/java/org/telegram
+          grep -nE "TL_updateDeleteMessages|TL_updateEditMessage" messenger/MessagesController.java | head -30
+          grep -nE "(void|ArrayList<Long>) +(markMessagesAsDeleted|putMessages|replaceMessageIfExists)[A-Za-z]*\(" messenger/MessagesStorage.java
+          grep -nE '"Blue"|"Dark Blue"|"Night"|selectedAutoNightType =|currentDayTheme =' ui/ActionBar/Theme.java | head -30
+          grep -nE "Drawable getCachedWallpaper|void loadWallpaper" ui/ActionBar/Theme.java
