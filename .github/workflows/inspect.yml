@@ -6,21 +6,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          J=TMessagesProj/src/main/java/org/telegram
-          M=$J/messenger
-          p() { echo "=== $1 $2"; sed -n "$2p" "$1"; }
-          {
-          p $M/MessagesController.java 17030,17075
-          p $M/MessagesController.java 17635,17700
-          echo "=== calls"
-          grep -nE "markMessagesAsDeleted\(|replaceMessageIfExists\(|deletedMessages|updateStatus|TL_account.updateStatus|readHistory|readMessageContents" $M/MessagesController.java
-          p $M/MessagesStorage.java 16260,16300
-          p $M/MessagesStorage.java 16780,16860
-          p $J/ui/ActionBar/Theme.java 3855,3890
-          p $J/ui/ActionBar/Theme.java 4045,4090
-          echo "=== settings"
-          grep -nE "fillItems|onClick|SettingCell.Factory|asShadow" $J/ui/SettingsActivity.java
-          } > code.txt
+          python3 - <<'EOF'
+          import re, os
+          B = "TMessagesProj/src/main/java/org/"
+          T = B + "telegram/"
+          want = {
+            T+"ui/Cells/ChatMessageCell.java": [(r"void measureTime\(",1,170),(r"currentTimeString = ",4,8),(r"photoImage\.setColorFilter",3,6)],
+            T+"ui/ChatActivity.java": [(r"boolean createMenu\(",1,60),(r"void fillMessageMenu\(",1,60),(r"options\.add\(OPTION_COPY\)",2,25),(r"case OPTION_COPY\b",1,30),(r"EditedAt|editDateView",6,20),(r"OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC",4,8)],
+            T+"messenger/MediaController.java": [(r"recordRunnable = ",1,90),(r"writeFrame\(",4,10)],
+            T+"ui/Components/ChatActivityEnterView.java": [(r"audioVideoButtonContainer\.setOnTouchListener",1,110),(r"recordAudioVideoRunnable = ",1,50)],
+            B+"webrtc/voiceengine/WebRtcAudioRecord.java": [(r"nativeDataIsRecorded\(",3,40)],
+            B+"webrtc/audio/WebRtcAudioRecord.java": [(r"nativeDataIsRecorded\(",3,40)],
+          }
+          with open("code.txt", "w") as out:
+              for f, rules in want.items():
+                  if not os.path.exists(f):
+                      out.write(f"##### NO FILE {f}\n")
+                      continue
+                  L = open(f, encoding="utf-8").read().split("\n")
+                  for pat, limit, size in rules:
+                      hits = [i for i, s in enumerate(L) if re.search(pat, s)]
+                      out.write(f"##### {f} {pat} total={len(hits)}\n")
+                      for i in hits[:limit]:
+                          for j in range(max(0, i-8), min(len(L), i+size)):
+                              out.write(f"{j+1}: {L[j]}\n")
+          EOF
       - uses: actions/upload-artifact@v4
         with:
           name: code
