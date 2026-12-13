@@ -6,31 +6,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          python3 - <<'EOF'
-          import re, os
-          B = "TMessagesProj/src/main/java/org/"
-          T = B + "telegram/"
-          want = {
-            T+"ui/Cells/ChatMessageCell.java": [(r"void measureTime\(",1,170),(r"currentTimeString = ",4,8),(r"photoImage\.setColorFilter",3,6)],
-            T+"ui/ChatActivity.java": [(r"boolean createMenu\(",1,60),(r"void fillMessageMenu\(",1,60),(r"options\.add\(OPTION_COPY\)",2,25),(r"case OPTION_COPY\b",1,30),(r"EditedAt|editDateView",6,20),(r"OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC",4,8)],
-            T+"messenger/MediaController.java": [(r"recordRunnable = ",1,90),(r"writeFrame\(",4,10)],
-            T+"ui/Components/ChatActivityEnterView.java": [(r"audioVideoButtonContainer\.setOnTouchListener",1,110),(r"recordAudioVideoRunnable = ",1,50)],
-            B+"webrtc/voiceengine/WebRtcAudioRecord.java": [(r"nativeDataIsRecorded\(",3,40)],
-            B+"webrtc/audio/WebRtcAudioRecord.java": [(r"nativeDataIsRecorded\(",3,40)],
-          }
+          python3 - <<'PY'
+          import re, pathlib
+          R = pathlib.Path("TMessagesProj/src/main/java/org/telegram")
+          ui, m = R/"ui", R/"messenger"
           with open("code.txt", "w") as out:
-              for f, rules in want.items():
-                  if not os.path.exists(f):
+              def dump(f, pat, limit, size):
+                  if not f.exists():
                       out.write(f"##### NO FILE {f}\n")
-                      continue
-                  L = open(f, encoding="utf-8").read().split("\n")
-                  for pat, limit, size in rules:
-                      hits = [i for i, s in enumerate(L) if re.search(pat, s)]
-                      out.write(f"##### {f} {pat} total={len(hits)}\n")
-                      for i in hits[:limit]:
-                          for j in range(max(0, i-8), min(len(L), i+size)):
-                              out.write(f"{j+1}: {L[j]}\n")
-          EOF
+                      return
+                  L = f.read_text(encoding="utf-8").split("\n")
+                  hits = [i for i, s in enumerate(L) if re.search(pat, s)]
+                  if not hits:
+                      return
+                  out.write(f"##### {f} {pat} total={len(hits)}\n")
+                  for i in hits[:limit]:
+                      for j in range(max(0, i-8), min(len(L), i+size)):
+                          out.write(f"{j+1}: {L[j]}\n")
+              p = ui/"ProfileActivity.java"
+              dump(p, r"usernameRow = rowCount\+\+", 2, 12)
+              dump(p, r"position == usernameRow", 4, 20)
+              dump(p, r"boolean processOnClickOrPress\(", 1, 30)
+              d = ui/"DialogsActivity.java"
+              dump(d, r"public View createView\(", 1, 40)
+              dump(d, r"actionBar\.createMenu\(\)|onItemClick\(int id\)", 4, 25)
+              dump(ui/"Components/TranscribeButton.java", r"void transcribePressed\(|static void transcribePressed|void onTap\(", 3, 40)
+              dump(m/"MessagesController.java", r"getSponsoredMessages\(long", 2, 25)
+              dump(m/"camera/CameraController.java", r"void initCamera\(|public boolean open\(", 3, 20)
+              for f in sorted(R.rglob("*.java")):
+                  t = f.read_text(encoding="utf-8")
+                  if "new AudioRecordingSession" in t:
+                      dump(f, r"new AudioRecordingSession", 2, 20)
+                  if re.search(r"AudioRecordingSession\.java|Camera2Session\.java", f.name):
+                      dump(f, r"\.read\(|writeFrame|static .*create\(", 4, 25)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: code
