@@ -6,8 +6,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cd TMessagesProj/src/main/java/org/telegram
-          grep -nE "TL_updateDeleteMessages|TL_updateEditMessage" messenger/MessagesController.java | head -30
-          grep -nE "(void|ArrayList<Long>) +(markMessagesAsDeleted|putMessages|replaceMessageIfExists)[A-Za-z]*\(" messenger/MessagesStorage.java
-          grep -nE '"Blue"|"Dark Blue"|"Night"|selectedAutoNightType =|currentDayTheme =' ui/ActionBar/Theme.java | head -30
-          grep -nE "Drawable getCachedWallpaper|void loadWallpaper" ui/ActionBar/Theme.java
+          J=TMessagesProj/src/main/java/org/telegram
+          M=$J/messenger
+          p() { echo "=== $1 $2"; sed -n "$2p" "$1"; }
+          {
+          p $M/MessagesController.java 17030,17075
+          p $M/MessagesController.java 17635,17700
+          echo "=== calls"
+          grep -nE "markMessagesAsDeleted\(|replaceMessageIfExists\(|deletedMessages|updateStatus|TL_account.updateStatus|readHistory|readMessageContents" $M/MessagesController.java
+          p $M/MessagesStorage.java 16260,16300
+          p $M/MessagesStorage.java 16780,16860
+          p $J/ui/ActionBar/Theme.java 3855,3890
+          p $J/ui/ActionBar/Theme.java 4045,4090
+          echo "=== settings"
+          grep -nE "fillItems|onClick|SettingCell.Factory|asShadow" $J/ui/SettingsActivity.java
+          } > code.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code
+          path: code.txt
